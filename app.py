@@ -61,14 +61,18 @@ def create_table():
 
 
 # ==========================================
-# GEMINI SCRIPT GENERATOR
+# UNIVERSAL AI SCRIPT GENERATOR
 # ==========================================
 
 def generate_script(topic):
 
-    model = st.secrets["GEMINI_MODEL"].strip()
+    model = st.secrets[
+        "GEMINI_MODEL"
+    ].strip()
 
-    api_key = st.secrets["GEMINI_API_KEY"].strip()
+    api_key = st.secrets[
+        "GEMINI_API_KEY"
+    ].strip()
 
     url = (
         "https://generativelanguage.googleapis.com"
@@ -79,53 +83,218 @@ def generate_script(topic):
         "x-goog-api-key": api_key
     }
 
-    prompt = f"""
-    You are a professional Computer Science
-    teacher and educational content creator.
+    # ======================================
+    # UPDATED TEACHING STYLE PROMPT
+    # ======================================
 
-    YouTube Channel Name: Apni Pathashala
+    prompt = f"""
+    You are an experienced Indian teacher,
+    subject expert and educational content
+    creator for a YouTube channel.
+
+    Channel Name: Apni Pathashala
 
     Topic: {topic}
 
-    Create an engaging educational
-    YouTube Shorts script.
+    Your task is to generate a high-quality
+    educational YouTube Shorts script.
 
-    Language Rules:
+    =====================================
+    SUBJECT RULES
+    =====================================
 
-    1. Use simple Hindi and English.
-    2. Write Hindi in Devanagari.
-    3. Keep technical terms in English.
-    4. Use natural teacher-style language.
-    5. Make it easy for beginners.
+    Automatically understand the subject
+    and category of the given topic.
 
-    Content Rules:
+    Support all educational subjects including:
+
+    Computer Science
+    Programming
+    Web Development
+    Artificial Intelligence
+    Data Science
+    Cyber Security
+    Science
+    Physics
+    Chemistry
+    Biology
+    Mathematics
+    History
+    Geography
+    Economics
+    Business
+    General Knowledge
+    Technology
+    Education
+    Interesting Facts
+
+    Adapt the explanation to the requested
+    topic and its intended audience.
+
+    =====================================
+    LANGUAGE RULES
+    =====================================
+
+    1. Use natural Hindi and English
+       mixed classroom teaching language.
+
+    2. Write all Hindi words in
+       Devanagari script.
+
+    3. Write English technical terms
+       in their original English spelling.
+
+    4. Never write Hindi words using
+       Roman English characters.
+
+    5. Use simple English words commonly
+       spoken by Indian teachers.
+
+    6. Capitalize important English
+       educational terms naturally.
+
+    7. Do not convert English technical
+       terms into Hindi phonetic spellings.
+
+    8. Avoid unnecessarily difficult
+       Hindi vocabulary.
+
+    9. Maintain correct Hindi grammar.
+
+    10. Do not force English words where
+        simple Hindi sounds more natural.
+
+    11. Maintain a professional,
+        friendly and natural teacher voice.
+
+    12. Make every sentence easy
+        for students to understand.
+
+    =====================================
+    CONTENT RULES
+    =====================================
 
     1. Target duration 30 to 60 seconds.
-    2. Write 70 to 85 words.
-    3. Start with an interesting hook.
-    4. Explain the main concept.
-    5. Include one practical example.
-    6. Provide accurate information.
-    7. End with a short quiz question.
 
-    Scene Structure:
+    2. Target 70 to 90 words in total.
 
-    First line: Interesting Hook
-    Second line: Introduction
-    Third line: Main Explanation
-    Fourth line: Practical Example
-    Fifth line: Conclusion and Question
+    3. Generate exactly five spoken sentences.
 
-    Important Instructions:
+    4. Write each sentence on a separate line.
 
-    Write exactly five spoken lines.
-    Separate each line with a newline.
-    Do not include scene numbers.
-    Do not include headings.
-    Do not include timestamps.
-    Do not include emojis.
-    Do not include markdown.
-    Return only the spoken script.
+    5. Explain the topic from basic level.
+
+    6. Include a practical example
+       wherever appropriate.
+
+    7. Explain the purpose or working
+       of the concept.
+
+    8. Provide factually accurate information.
+
+    9. Avoid invented facts, statistics
+       and unsupported claims.
+
+    10. End with an interesting question
+        related to the topic.
+
+    11. Keep all five sentences focused
+        on the requested topic.
+
+    12. Avoid unnecessary repetition.
+
+    =====================================
+    SCRIPT STRUCTURE
+    =====================================
+
+    Sentence 1:
+    Introduce the topic naturally.
+
+    Sentence 2:
+    Explain the definition or main concept.
+
+    Sentence 3:
+    Explain its purpose or working.
+
+    Sentence 4:
+    Give a practical or relatable example.
+
+    Sentence 5:
+    End with an interesting question
+    ending with a question mark.
+
+    =====================================
+    REFERENCE WRITING STYLE
+    =====================================
+
+    Python एक Popular Programming Language है।
+
+    Python का Use Data Analysis में किया जाता है।
+
+    Computer में CPU और RAM का महत्वपूर्ण योगदान होता है।
+
+    Artificial Intelligence का उपयोग Automation में होता है।
+
+    क्या आप जानते हैं कि Python को सीखना इतना आसान क्यों है?
+
+    The above examples demonstrate the
+    required language and writing style.
+
+    Do not copy unrelated information
+    from these examples.
+
+    Generate all five sentences according
+    to the actual requested topic.
+
+    =====================================
+    CORRECT WRITING EXAMPLES
+    =====================================
+
+    Computer का Use
+    Data को Store करना
+    Application को Run करना
+    Programming Language
+    Memory में Data
+    Internet की मदद से
+    Software को Install करना
+    Machine Learning का Use
+    Python एक Programming Language है।
+    RAM एक Temporary Memory है।
+    CPU को Computer का Brain कहा जाता है।
+
+    =====================================
+    INCORRECT WRITING EXAMPLES
+    =====================================
+
+    Computer ka use
+    Data ko store karna
+    Application ko run karna
+    Python ek programming language hai
+    कंप्यूटर का यूज़
+    पाइथन प्रोग्रामिंग लैंग्वेज
+    Artificial Intelligence ka upyog
+
+    =====================================
+    FINAL OUTPUT RULES
+    =====================================
+
+    Return only the final spoken script.
+
+    Exactly five non-empty lines.
+    One sentence in each line.
+
+    No headings.
+    No introduction labels.
+    No numbering.
+    No bullet points.
+    No timestamps.
+    No emojis.
+    No hashtags.
+    No markdown.
+    No scene labels.
+    No quotation marks around the script.
+    No pronunciation instructions.
+    No extra explanations.
     """
 
     data = {
@@ -142,6 +311,10 @@ def generate_script(topic):
 
     notice = st.empty()
 
+    # ======================================
+    # AUTOMATIC RETRY SYSTEM
+    # ======================================
+
     try:
 
         for attempt in range(4):
@@ -154,8 +327,6 @@ def generate_script(topic):
             )
 
             code = response.status_code
-
-            # Automatic Retry
 
             if (
                 code in (500, 502, 503, 504)
@@ -183,6 +354,7 @@ def generate_script(topic):
             )
 
             if not candidates:
+
                 return ""
 
             if candidates[0].get(
@@ -195,13 +367,29 @@ def generate_script(topic):
                 "content", {}
             ).get("parts", [])
 
-            script = "".join(
+            raw_script = "".join(
                 part.get("text", "")
                 for part in parts
                 if not part.get("thought")
             )
 
-            return script.strip()
+            # Remove Empty Lines
+
+            lines = [
+                line.strip()
+                for line in raw_script.splitlines()
+                if line.strip()
+            ]
+
+            # Validate Five Lines
+
+            if len(lines) != 5:
+
+                return ""
+
+            script = "\n".join(lines)
+
+            return script
 
     finally:
 
@@ -209,7 +397,7 @@ def generate_script(topic):
 
 
 # ==========================================
-# CLEAR OLD AUDIO AND VIDEO
+# CLEAR PREVIOUS AUDIO AND VIDEO
 # ==========================================
 
 def clear_media():
@@ -225,7 +413,8 @@ def clear_media():
     for key in keys:
 
         st.session_state.pop(
-            key, None
+            key,
+            None
         )
 
 
@@ -236,6 +425,10 @@ def clear_media():
 def create_short():
 
     st.subheader("📝 Generate New Script")
+
+    st.caption(
+        "Hindi + English Educational Script Generator"
+    )
 
     with st.form("create"):
 
@@ -261,8 +454,10 @@ def create_short():
 
             return
 
+        # Generate Script
+
         with st.spinner(
-            "Generating your script..."
+            "Generating Educational Script..."
         ):
 
             script = generate_script(topic)
@@ -270,8 +465,8 @@ def create_short():
         if not script:
 
             st.warning(
-                "Complete script not received. "
-                "Please try again."
+                "Complete five-line script "
+                "not received. Please try again."
             )
 
             return
@@ -285,7 +480,10 @@ def create_short():
                 (topic, script)
                 VALUES (%s, %s)
                 RETURNING id
-            """, (topic, script))
+            """, (
+                topic,
+                script
+            ))
 
         except psycopg.Error:
 
@@ -301,11 +499,11 @@ def create_short():
 
             return
 
-        # Clear Previous Media
+        # Clear Old Media
 
         clear_media()
 
-        # Select Latest Script
+        # Select Newly Generated Script
 
         st.session_state.latest = result[0][0]
 
@@ -327,7 +525,7 @@ def create_short():
             "✅ Script Generated and Saved Successfully!"
         )
 
-    # Show Latest Script
+    # Display Generated Script
 
     if "latest" in st.session_state:
 
@@ -357,8 +555,22 @@ def create_short():
                 script.split()
             )
 
-            st.caption(
-                f"Total Words: {word_count}"
+            line_count = len([
+                line
+                for line in script.splitlines()
+                if line.strip()
+            ])
+
+            col1, col2 = st.columns(2)
+
+            col1.metric(
+                "Total Words",
+                word_count
+            )
+
+            col2.metric(
+                "Total Lines",
+                line_count
             )
 
             st.download_button(
@@ -429,6 +641,8 @@ def script_library(titles):
             f"Created: {date:%d-%m-%Y}"
         )
 
+    # Script Editor
+
     edited = st.text_area(
         "Edit Script",
         value=script,
@@ -436,11 +650,17 @@ def script_library(titles):
         key=f"edit_{selected}"
     )
 
+    word_count = len(
+        edited.split()
+    )
+
     st.caption(
-        f"Total Words: {len(edited.split())}"
+        f"Total Words: {word_count}"
     )
 
     col3, col4 = st.columns(2)
+
+    # Save Updated Script
 
     with col3:
 
@@ -459,7 +679,7 @@ def script_library(titles):
                 selected
             ))
 
-            # Remove Old Media if Script Changed
+            # Clear Media if Script Changed
 
             if (
                 st.session_state.get(
@@ -473,6 +693,8 @@ def script_library(titles):
             st.session_state.updated = True
 
             st.rerun()
+
+    # Download Script
 
     with col4:
 
@@ -544,7 +766,7 @@ def audio_studio(titles):
 
         clear_media()
 
-    # Script Preview
+    # Original Display Script
 
     st.write("Selected Script")
 
@@ -577,6 +799,11 @@ def audio_studio(titles):
         "Male"
     )
 
+    st.info(
+        "English pronunciation is handled "
+        "by the Audio Generator."
+    )
+
     st.divider()
 
     # Generate Audio
@@ -590,7 +817,8 @@ def audio_studio(titles):
         try:
 
             with st.spinner(
-                "Generating Voice..."
+                "Preparing Pronunciation "
+                "and Generating Voice..."
             ):
 
                 audio = generate_audio(script)
@@ -603,9 +831,11 @@ def audio_studio(titles):
 
             clear_media()
 
-            # Save Audio in Session
+            # Save Audio in Current Session
 
             s.audio_data = audio
+
+            # Keep Original Display Script
 
             s.audio_script = script
 
@@ -643,6 +873,8 @@ def audio_studio(titles):
             f"Audio Size: {audio_size:.2f} MB"
         )
 
+        # Audio Download
+
         st.download_button(
             label="⬇️ Download MP3",
             data=s.audio_data,
@@ -657,9 +889,13 @@ def audio_studio(titles):
             "Audio is ready for video generation."
         )
 
-        # Video Studio Button After Audio
+        # Video Studio Button
 
-        if (Path(__file__).parent / VIDEO).is_file():
+        video_file = (
+            Path(__file__).parent / VIDEO
+        )
+
+        if video_file.is_file():
 
             st.page_link(
                 VIDEO,
@@ -678,12 +914,16 @@ def dashboard():
     st.title("🎓 Apni Pathashala")
 
     st.caption(
-        "YouTube Shorts Automation | Version 1.2"
+        "YouTube Shorts Automation | Version 1.3"
     )
 
     # Video Studio Main Button
 
-    if (Path(__file__).parent / VIDEO).is_file():
+    video_file = (
+        Path(__file__).parent / VIDEO
+    )
+
+    if video_file.is_file():
 
         st.page_link(
             VIDEO,
@@ -712,8 +952,11 @@ def dashboard():
     """)
 
     titles = {
+
         i: f"#{i} - {topic}"
+
         for i, topic, status in rows
+
     }
 
     total_scripts = len(rows)
@@ -761,7 +1004,7 @@ def dashboard():
 
     st.divider()
 
-    # Main Dashboard Tabs
+    # Dashboard Tabs
 
     tab1, tab2, tab3 = st.tabs([
         "➕ Create Short",
@@ -805,7 +1048,9 @@ def main():
 
     ]
 
-    video_path = Path(__file__).parent / VIDEO
+    video_path = (
+        Path(__file__).parent / VIDEO
+    )
 
     if video_path.is_file():
 
@@ -839,7 +1084,9 @@ except (KeyError, FileNotFoundError):
 
     st.error(
         "Configuration Error. "
-        "Please check Streamlit Secrets."
+        "Please check DATABASE_URL, "
+        "GEMINI_API_KEY and GEMINI_MODEL "
+        "in Streamlit Secrets."
     )
 
 
@@ -849,7 +1096,8 @@ except psycopg.Error:
 
     st.error(
         "Database Connection Error. "
-        "Please check Neon Database."
+        "Please check Neon Database "
+        "connection and permissions."
     )
 
 
@@ -861,23 +1109,48 @@ except requests.HTTPError as error:
 
     messages = {
 
-        400: "Invalid API Request.",
+        400: (
+            "Invalid Request. "
+            "Check API key and request settings."
+        ),
 
-        401: "Invalid Gemini API Key.",
+        401: (
+            "Authentication Failed. "
+            "Check Gemini API key."
+        ),
 
-        403: "Permission Denied.",
+        403: (
+            "Permission Denied. "
+            "Check Gemini API permissions."
+        ),
 
-        404: "Gemini Model Not Found.",
+        404: (
+            "Model Not Found. "
+            "Check GEMINI_MODEL."
+        ),
 
-        429: "API Quota Exceeded.",
+        429: (
+            "API Rate Limit or Quota Exceeded. "
+            "Please check Gemini usage."
+        ),
 
-        500: "Internal Server Error.",
+        500: (
+            "Gemini Internal Server Error."
+        ),
 
-        502: "Bad Gateway.",
+        502: (
+            "Gemini Bad Gateway Error."
+        ),
 
-        503: "Gemini Server Busy.",
+        503: (
+            "Gemini Service Unavailable. "
+            "All 4 attempts failed. "
+            "Please try again later."
+        ),
 
-        504: "Gateway Timeout."
+        504: (
+            "Gemini Gateway Timeout."
+        )
 
     }
 
@@ -896,7 +1169,8 @@ except requests.HTTPError as error:
 except requests.Timeout:
 
     st.error(
-        "Gemini Request Timeout."
+        "Gemini Request Timeout. "
+        "Please try again."
     )
 
 
@@ -905,5 +1179,6 @@ except requests.Timeout:
 except requests.RequestException:
 
     st.error(
-        "Gemini Connection Error."
+        "Unable to receive a valid response "
+        "from Gemini API."
     )
