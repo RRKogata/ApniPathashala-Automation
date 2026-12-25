@@ -2,6 +2,7 @@ import time
 import psycopg
 import requests
 import streamlit as st
+from audio_generator import generate_audio
 
 
 # ==========================================
