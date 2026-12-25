@@ -459,6 +459,103 @@ def script_library(rows):
 # ==========================================
 # DASHBOARD
 # ==========================================
+def audio_studio(rows):
+
+    st.subheader("🎙️ Audio Studio")
+
+    if not rows:
+
+        st.info("Please generate a script first.")
+
+        return
+
+    titles = {
+        i: f"#{i} - {topic}"
+        for i, topic, status in rows
+    }
+
+    selected = st.selectbox(
+        "Select Script for Audio",
+        list(titles),
+        format_func=titles.get,
+        key="audio_script_select"
+    )
+
+    result = db("""
+        SELECT script
+        FROM ap_shorts
+        WHERE id = %s
+    """, (selected,))
+
+    if not result:
+
+        st.warning("Script not found.")
+
+        return
+
+    script = result[0][0]
+
+    st.write("Selected Script")
+
+    st.text(script)
+
+    st.info(
+        "Voice: Hindi Male | Madhur Neural"
+    )
+
+    if st.button(
+        "🎙️ Generate Audio",
+        type="primary",
+        use_container_width=True
+    ):
+
+        try:
+
+            with st.spinner(
+                "Generating Voice..."
+            ):
+
+                audio = generate_audio(script)
+
+                st.session_state["audio_data"] = audio
+
+                st.session_state["audio_id"] = selected
+
+                st.session_state["audio_script"] = script
+
+            st.success(
+                "Audio Generated Successfully!"
+            )
+
+        except Exception as error:
+
+            st.error(
+                f"Audio Generation Error: "
+                f"{type(error).__name__}"
+            )
+
+    if (
+        "audio_data" in st.session_state
+        and st.session_state.get("audio_id") == selected
+        and st.session_state.get("audio_script") == script
+    ):
+
+        audio = st.session_state["audio_data"]
+
+        st.subheader("🔊 Audio Preview")
+
+        st.audio(
+            audio,
+            format="audio/mpeg"
+        )
+
+        st.download_button(
+            label="⬇️ Download MP3",
+            data=audio,
+            file_name=f"audio_{selected}.mp3",
+            mime="audio/mpeg",
+            use_container_width=True
+        )
 
 def dashboard():
 
@@ -523,9 +620,10 @@ def dashboard():
 
     # Dashboard Tabs
 
-    tab1, tab2 = st.tabs([
+        tab1, tab2, tab3 = st.tabs([
         "➕ Create Short",
-        "📚 Script Library"
+        "📚 Script Library",
+        "🎙️ Audio Studio"
     ])
 
     with tab1:
@@ -535,6 +633,10 @@ def dashboard():
     with tab2:
 
         script_library(rows)
+
+    with tab3:
+
+        audio_studio(rows)
 
     st.divider()
 
