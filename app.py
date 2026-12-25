@@ -1,9 +1,12 @@
-import streamlit as st
+import time
 import psycopg
 import requests
-import time
+import streamlit as st
 
-# Page Configuration
+
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
 
 st.set_page_config(
     page_title="Apni Pathashala",
@@ -12,13 +15,15 @@ st.set_page_config(
 )
 
 
-# Database Connection
+# ==========================================
+# DATABASE CONNECTION
+# ==========================================
 
 def db(sql, args=()):
 
     with psycopg.connect(
         st.secrets["DATABASE_URL"],
-        connect_timeout=10
+        connect_timeout=15
     ) as conn:
 
         cur = conn.execute(sql, args)
@@ -29,7 +34,9 @@ def db(sql, args=()):
         return []
 
 
-# Create Database Table
+# ==========================================
+# CREATE DATABASE TABLE
+# ==========================================
 
 def create_table():
 
@@ -47,49 +54,73 @@ def create_table():
     """)
 
 
-# Gemini Script Generation
+# ==========================================
+# GEMINI SCRIPT GENERATOR
+# ==========================================
 
 def generate_script(topic):
 
-    api_key = st.secrets["GEMINI_API_KEY"]
-    model = st.secrets["GEMINI_MODEL"]
+    api_key = st.secrets["GEMINI_API_KEY"].strip()
+
+    model = st.secrets["GEMINI_MODEL"].strip()
 
     url = (
         "https://generativelanguage.googleapis.com"
         f"/v1beta/models/{model}:generateContent"
     )
 
-    prompt = f"""
-    You are a professional computer science teacher
-    for the YouTube channel Apni Pathashala.
-
-    Create an educational YouTube Shorts script.
-
-    Topic: {topic}
-
-    Rules:
-
-    1. Use easy Hindi and English.
-    2. Write Hindi in Devanagari.
-    3. Keep technical terms in English.
-    4. Target 30 to 60 seconds.
-    5. Write 70 to 85 words.
-    6. Start with an interesting hook.
-    7. Explain using a practical example.
-    8. Use accurate educational information.
-    9. End with a short quiz question.
-    10. Write exactly five lines,
-        one spoken line per scene.
-
-    Return only the spoken script.
-
-    Do not include headings, timestamps,
-    scene numbers or markdown.
-    """
-
     headers = {
         "x-goog-api-key": api_key
     }
+
+    prompt = f"""
+    You are a professional Computer Science
+    teacher and educational content creator.
+
+    YouTube Channel Name: Apni Pathashala
+
+    Topic: {topic}
+
+    Create an engaging educational
+    YouTube Shorts script.
+
+    Language Rules:
+
+    1. Use simple Hindi and English.
+    2. Write Hindi in Devanagari.
+    3. Keep technical terms in English.
+    4. Use natural teacher-style language.
+    5. Make it easy for beginners.
+
+    Content Rules:
+
+    1. Target duration 30 to 60 seconds.
+    2. Write 70 to 85 words.
+    3. Start with an interesting hook.
+    4. Explain the main concept.
+    5. Include one practical example.
+    6. Provide accurate information.
+    7. End with a short quiz question.
+
+    Scene Structure:
+
+    First line: Interesting Hook
+    Second line: Introduction
+    Third line: Main Explanation
+    Fourth line: Practical Example
+    Fifth line: Conclusion and Question
+
+    Important Instructions:
+
+    Write exactly five spoken lines.
+    Separate each line with a newline.
+    Do not include scene numbers.
+    Do not include headings.
+    Do not include timestamps.
+    Do not include emojis.
+    Do not include markdown.
+    Return only the spoken script.
+    """
 
     data = {
         "contents": [
@@ -103,71 +134,340 @@ def generate_script(topic):
         ]
     }
 
-        max_retries = 3
+    notice = st.empty()
 
-    for attempt in range(max_retries + 1):
+    delays = (2, 4, 8)
 
-        response = requests.post(
-            url,
-            headers=headers,
-            json=data,
-            timeout=75
-        )
+    try:
 
-        if response.status_code == 200:
-            break
+        for attempt in range(4):
 
-        if response.status_code in [500, 502, 503, 504]:
+            response = requests.post(
+                url,
+                headers=headers,
+                json=data,
+                timeout=(10, 60)
+            )
 
-            if attempt < max_retries:
+            code = response.status_code
 
-                wait_time = 2 ** (attempt + 1)
+            # Automatic Retry
 
-                st.warning(
-                    f"Gemini Server Busy. "
-                    f"Retrying in {wait_time} seconds... "
-                    f"({attempt + 1}/{max_retries})"
+            if (
+                code in (500, 502, 503, 504)
+                and attempt < len(delays)
+            ):
+
+                wait = delays[attempt]
+
+                notice.warning(
+                    f"Gemini Server Busy (HTTP {code}). "
+                    f"Retrying in {wait} seconds... "
+                    f"({attempt + 1}/3)"
                 )
 
-                time.sleep(wait_time)
+                time.sleep(wait)
+
                 continue
 
-        response.raise_for_status()
+            response.raise_for_status()
 
-    result = response.json()
+            result = response.json()
 
-    candidates = result.get("candidates", [])
+            candidates = result.get(
+                "candidates", []
+            )
 
-    if not candidates:
-        return ""
+            if not candidates:
+                return ""
 
-    if candidates[0].get("finishReason") != "STOP":
-        return ""
+            if candidates[0].get(
+                "finishReason"
+            ) != "STOP":
 
-    parts = candidates[0].get(
-        "content", {}
-    ).get("parts", [])
+                return ""
 
-    script = "".join(
-        part.get("text", "")
-        for part in parts
-        if not part.get("thought")
+            parts = candidates[0].get(
+                "content", {}
+            ).get("parts", [])
+
+            script = "".join(
+                part.get("text", "")
+                for part in parts
+                if not part.get("thought")
+            )
+
+            return script.strip()
+
+    finally:
+
+        notice.empty()
+
+
+# ==========================================
+# CREATE SHORT
+# ==========================================
+
+def create_short():
+
+    st.subheader("Generate New Script")
+
+    with st.form("new_script"):
+
+        topic = st.text_input(
+            "Enter Topic",
+            placeholder="What is Python Programming?",
+            max_chars=200
+        ).strip()
+
+        submit = st.form_submit_button(
+            "🚀 Generate Script",
+            type="primary",
+            use_container_width=True
+        )
+
+    if submit:
+
+        if not topic:
+
+            st.warning(
+                "Please enter a topic."
+            )
+
+        else:
+
+            with st.spinner(
+                "Generating your script..."
+            ):
+
+                script = generate_script(topic)
+
+            if script:
+
+                st.session_state["draft"] = (
+                    topic,
+                    script
+                )
+
+            else:
+
+                st.warning(
+                    "Complete script not received. "
+                    "Please try again."
+                )
+
+    # Save Generated Script
+
+    if "draft" in st.session_state:
+
+        topic, script = st.session_state["draft"]
+
+        try:
+
+            result = db("""
+                INSERT INTO ap_shorts
+                (topic, script)
+                VALUES (%s, %s)
+                RETURNING id
+            """, (topic, script))
+
+        except psycopg.Error:
+
+            st.error(
+                "Database save could not be confirmed. "
+                "Please copy your script."
+            )
+
+            st.code(
+                script,
+                language=None
+            )
+
+            return
+
+        del st.session_state["draft"]
+
+        st.session_state["latest"] = result[0][0]
+
+        st.session_state["just_saved"] = True
+
+        st.rerun()
+
+    # Success Message
+
+    if st.session_state.pop(
+        "just_saved", False
+    ):
+
+        st.success(
+            "✅ Script Generated and Saved Successfully!"
+        )
+
+    # Display Latest Script
+
+    if "latest" in st.session_state:
+
+        result = db("""
+            SELECT topic, script
+            FROM ap_shorts
+            WHERE id = %s
+        """, (
+            st.session_state["latest"],
+        ))
+
+        if result:
+
+            st.divider()
+
+            st.subheader(
+                "📝 Generated Script"
+            )
+
+            st.write(
+                result[0][0]
+            )
+
+            st.text(
+                result[0][1]
+            )
+
+            word_count = len(
+                result[0][1].split()
+            )
+
+            st.caption(
+                f"Total Words: {word_count}"
+            )
+
+            st.download_button(
+                label="⬇️ Download Script",
+                data=result[0][1],
+                file_name="generated_script.txt",
+                mime="text/plain",
+                key="latest_download"
+            )
+
+
+# ==========================================
+# SCRIPT LIBRARY
+# ==========================================
+
+def script_library(rows):
+
+    st.subheader("📚 Saved Scripts")
+
+    if not rows:
+
+        st.info(
+            "No scripts available."
+        )
+
+        return
+
+    titles = {
+        i: f"#{i} - {topic}"
+        for i, topic, status in rows
+    }
+
+    selected = st.selectbox(
+        "Select Script",
+        list(titles),
+        format_func=titles.get
     )
 
-    return script.strip()
+    result = db("""
+        SELECT script, status, created_at
+        FROM ap_shorts
+        WHERE id = %s
+    """, (selected,))
+
+    if not result:
+
+        st.warning(
+            "Script not found."
+        )
+
+        return
+
+    saved_script = result[0][0]
+
+    status = result[0][1]
+
+    created_at = result[0][2]
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        st.write(
+            f"Status: {status}"
+        )
+
+    with col2:
+
+        st.write(
+            f"Created: {created_at.strftime('%d-%m-%Y')}"
+        )
+
+    edited_script = st.text_area(
+        "Edit Script",
+        value=saved_script,
+        height=300,
+        key=f"script_{selected}"
+    )
+
+    st.caption(
+        f"Total Words: {len(edited_script.split())}"
+    )
+
+    col3, col4 = st.columns(2)
+
+    with col3:
+
+        if st.button(
+            "💾 Save Changes",
+            disabled=not edited_script.strip(),
+            use_container_width=True
+        ):
+
+            db("""
+                UPDATE ap_shorts
+                SET script = %s
+                WHERE id = %s
+            """, (
+                edited_script.strip(),
+                selected
+            ))
+
+            st.success(
+                "Script Updated Successfully!"
+            )
+
+    with col4:
+
+        st.download_button(
+            label="⬇️ Download Script",
+            data=edited_script,
+            file_name=f"script_{selected}.txt",
+            mime="text/plain",
+            key="library_download",
+            use_container_width=True
+        )
 
 
-# Dashboard
+# ==========================================
+# DASHBOARD
+# ==========================================
 
 def dashboard():
 
-    create_table()
-
     st.title("🎓 Apni Pathashala")
 
-    st.caption("YouTube Shorts Automation")
+    st.caption(
+        "YouTube Shorts Automation | Version 1.0"
+    )
 
-    st.divider()
+    create_table()
 
     rows = db("""
         SELECT id, topic, status
@@ -177,20 +477,24 @@ def dashboard():
 
     total_scripts = len(rows)
 
-    total_videos = sum(
-        row[2] == "VIDEO_READY"
+    states = [
+        row[2]
         for row in rows
+    ]
+
+    total_videos = states.count(
+        "VIDEO_READY"
     )
 
-    uploaded = sum(
-        row[2] == "UPLOADED"
-        for row in rows
+    pending = states.count(
+        "SCRIPT_READY"
     )
 
-    pending = sum(
-        row[2] == "SCRIPT_READY"
-        for row in rows
+    uploaded = states.count(
+        "UPLOADED"
     )
+
+    # Dashboard Statistics
 
     col1, col2, col3, col4 = st.columns(4)
 
@@ -216,179 +520,136 @@ def dashboard():
 
     st.divider()
 
+    # Dashboard Tabs
+
     tab1, tab2 = st.tabs([
         "➕ Create Short",
         "📚 Script Library"
     ])
 
-    # Create Script
-
     with tab1:
 
-        st.subheader("Generate New Script")
-
-        with st.form("script_form"):
-
-            topic = st.text_input(
-                "Enter Topic",
-                placeholder="What is RAM?",
-                max_chars=200
-            )
-
-            generate = st.form_submit_button(
-                "🚀 Generate Script",
-                type="primary"
-            )
-
-        if generate:
-
-            topic = topic.strip()
-
-            if not topic:
-
-                st.warning(
-                    "Please enter a topic."
-                )
-
-            else:
-
-                with st.spinner(
-                    "Generating Script..."
-                ):
-
-                    script = generate_script(topic)
-
-                if script:
-
-                    db("""
-                        INSERT INTO ap_shorts
-                        (topic, script)
-                        VALUES (%s, %s)
-                    """, (topic, script))
-
-                    st.session_state[
-                        "generated_script"
-                    ] = script
-
-                    st.rerun()
-
-                else:
-
-                    st.error(
-                        "Script generation failed."
-                    )
-
-        if "generated_script" in st.session_state:
-
-            st.success(
-                "Script Generated and Saved!"
-            )
-
-            st.write(
-                st.session_state["generated_script"]
-            )
-
-    # Script Library
+        create_short()
 
     with tab2:
 
-        st.subheader("Saved Scripts")
+        script_library(rows)
 
-        if not rows:
+    st.divider()
 
-            st.info("No scripts available.")
-
-        else:
-
-            titles = {
-                row[0]: f"#{row[0]} - {row[1]}"
-                for row in rows
-            }
-
-            selected = st.selectbox(
-                "Select Script",
-                list(titles),
-                format_func=titles.get
-            )
-
-            result = db("""
-                SELECT script
-                FROM ap_shorts
-                WHERE id = %s
-            """, (selected,))
-
-            saved_script = result[0][0]
-
-            edited_script = st.text_area(
-                "Edit Script",
-                value=saved_script,
-                height=300,
-                key=f"script_{selected}"
-            )
-
-            st.caption(
-                f"Words: {len(edited_script.split())}"
-            )
-
-            if st.button(
-                "💾 Save Changes",
-                disabled=not edited_script.strip()
-            ):
-
-                db("""
-                    UPDATE ap_shorts
-                    SET script = %s
-                    WHERE id = %s
-                """, (
-                    edited_script.strip(),
-                    selected
-                ))
-
-                st.session_state.pop(
-                    "generated_script", None
-                )
-
-                st.success(
-                    "Script Updated Successfully!"
-                )
-
-            st.download_button(
-                "⬇️ Download Script",
-                data=edited_script,
-                file_name=f"script_{selected}.txt",
-                mime="text/plain"
-            )
+    st.caption(
+        "Apni Pathashala | R R Kogata"
+    )
 
 
-# Application Start
+# ==========================================
+# APPLICATION START
+# ==========================================
 
 try:
 
     dashboard()
 
+
+# Missing Configuration
+
 except (KeyError, FileNotFoundError):
 
     st.error(
-        "Please configure Streamlit Secrets."
+        "Configuration Error. "
+        "Please check Streamlit Secrets."
     )
+
+
+# Database Error
 
 except psycopg.Error:
 
     st.error(
-        "Database connection or query failed."
+        "Database Error. "
+        "Please check Neon connection "
+        "and database permissions."
     )
+
+
+# Gemini API Error
 
 except requests.HTTPError as error:
 
     code = error.response.status_code
 
-    st.error(
-        f"Gemini API Error {code}. "
-        "Check API key, model and quota."
+    messages = {
+
+        400: (
+            "Invalid Request. "
+            "Check API key and request settings."
+        ),
+
+        401: (
+            "Authentication Failed. "
+            "Check your Gemini API key."
+        ),
+
+        403: (
+            "Permission Denied. "
+            "Check Gemini API permissions."
+        ),
+
+        404: (
+            "Model Not Found. "
+            "Check GEMINI_MODEL in Secrets."
+        ),
+
+        429: (
+            "API Rate Limit or Quota Exceeded. "
+            "Check your Gemini usage."
+        ),
+
+        500: (
+            "Gemini Internal Server Error."
+        ),
+
+        502: (
+            "Gemini Bad Gateway Error."
+        ),
+
+        503: (
+            "Gemini Service Unavailable. "
+            "All 4 attempts failed. "
+            "Please try again later."
+        ),
+
+        504: (
+            "Gemini Gateway Timeout."
+        )
+
+    }
+
+    message = messages.get(
+        code,
+        "Unexpected Gemini API Error."
     )
+
+    st.error(
+        f"Gemini API Error {code}: {message}"
+    )
+
+
+# Timeout Error
+
+except requests.Timeout:
+
+    st.error(
+        "Gemini Request Timeout. "
+        "Please try again."
+    )
+
+
+# Network Error
 
 except requests.RequestException:
 
     st.error(
-        "Unable to connect to Gemini API."
+        "Unable to receive a valid response "
+        "from Gemini API."
     )
