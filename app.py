@@ -789,12 +789,48 @@ def dashboard():
 
 
 # ==========================================
+# PAGE NAVIGATION
+# ==========================================
+
+def main():
+
+    pages = [
+
+        st.Page(
+            dashboard,
+            title="Dashboard",
+            icon="🏠",
+            default=True
+        )
+
+    ]
+
+    video_path = Path(__file__).parent / VIDEO
+
+    if video_path.is_file():
+
+        pages.append(
+
+            st.Page(
+                VIDEO,
+                title="Video Studio",
+                icon="🎬"
+            )
+
+        )
+
+    navigation = st.navigation(pages)
+
+    navigation.run()
+
+
+# ==========================================
 # APPLICATION START
 # ==========================================
 
 try:
 
-    dashboard()
+    main()
 
 
 # Configuration Error
@@ -803,9 +839,7 @@ except (KeyError, FileNotFoundError):
 
     st.error(
         "Configuration Error. "
-        "Please check DATABASE_URL, "
-        "GEMINI_API_KEY and GEMINI_MODEL "
-        "in Streamlit Secrets."
+        "Please check Streamlit Secrets."
     )
 
 
@@ -815,8 +849,7 @@ except psycopg.Error:
 
     st.error(
         "Database Connection Error. "
-        "Please check Neon Database "
-        "connection and permissions."
+        "Please check Neon Database."
     )
 
 
@@ -828,48 +861,23 @@ except requests.HTTPError as error:
 
     messages = {
 
-        400: (
-            "Invalid Request. "
-            "Check API key and request settings."
-        ),
+        400: "Invalid API Request.",
 
-        401: (
-            "Authentication Failed. "
-            "Check Gemini API key."
-        ),
+        401: "Invalid Gemini API Key.",
 
-        403: (
-            "Permission Denied. "
-            "Check Gemini API permissions."
-        ),
+        403: "Permission Denied.",
 
-        404: (
-            "Model Not Found. "
-            "Check GEMINI_MODEL."
-        ),
+        404: "Gemini Model Not Found.",
 
-        429: (
-            "API Rate Limit or Quota Exceeded. "
-            "Please check your usage."
-        ),
+        429: "API Quota Exceeded.",
 
-        500: (
-            "Gemini Internal Server Error."
-        ),
+        500: "Internal Server Error.",
 
-        502: (
-            "Gemini Bad Gateway Error."
-        ),
+        502: "Bad Gateway.",
 
-        503: (
-            "Gemini Service Unavailable. "
-            "All 4 attempts failed. "
-            "Please try again later."
-        ),
+        503: "Gemini Server Busy.",
 
-        504: (
-            "Gemini Gateway Timeout."
-        )
+        504: "Gateway Timeout."
 
     }
 
@@ -888,8 +896,7 @@ except requests.HTTPError as error:
 except requests.Timeout:
 
     st.error(
-        "Gemini Request Timeout. "
-        "Please try again."
+        "Gemini Request Timeout."
     )
 
 
@@ -898,6 +905,5 @@ except requests.Timeout:
 except requests.RequestException:
 
     st.error(
-        "Unable to receive a valid response "
-        "from Gemini API."
+        "Gemini Connection Error."
     )
