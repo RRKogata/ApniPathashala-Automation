@@ -103,14 +103,36 @@ def generate_script(topic):
         ]
     }
 
-    response = requests.post(
-        url,
-        headers=headers,
-        json=data,
-        timeout=75
-    )
+        max_retries = 3
 
-    response.raise_for_status()
+    for attempt in range(max_retries + 1):
+
+        response = requests.post(
+            url,
+            headers=headers,
+            json=data,
+            timeout=75
+        )
+
+        if response.status_code == 200:
+            break
+
+        if response.status_code in [500, 502, 503, 504]:
+
+            if attempt < max_retries:
+
+                wait_time = 2 ** (attempt + 1)
+
+                st.warning(
+                    f"Gemini Server Busy. "
+                    f"Retrying in {wait_time} seconds... "
+                    f"({attempt + 1}/{max_retries})"
+                )
+
+                time.sleep(wait_time)
+                continue
+
+        response.raise_for_status()
 
     result = response.json()
 
