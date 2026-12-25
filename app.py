@@ -562,7 +562,7 @@ def dashboard():
     st.title("🎓 Apni Pathashala")
 
     st.caption(
-        "YouTube Shorts Automation | Version 1.0"
+        "YouTube Shorts Automation | Version 1.1"
     )
 
     create_table()
@@ -592,8 +592,6 @@ def dashboard():
         "UPLOADED"
     )
 
-    # Dashboard Statistics
-
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
@@ -618,9 +616,7 @@ def dashboard():
 
     st.divider()
 
-    # Dashboard Tabs
-
-        tab1, tab2, tab3 = st.tabs([
+    tab1, tab2, tab3 = st.tabs([
         "➕ Create Short",
         "📚 Script Library",
         "🎙️ Audio Studio"
@@ -653,16 +649,37 @@ try:
 
     dashboard()
 
-
-# Missing Configuration
-
 except (KeyError, FileNotFoundError):
 
     st.error(
-        "Configuration Error. "
         "Please check Streamlit Secrets."
     )
 
+except psycopg.Error:
+
+    st.error(
+        "Database Connection Error."
+    )
+
+except requests.HTTPError as error:
+
+    code = error.response.status_code
+
+    st.error(
+        f"Gemini API Error {code}"
+    )
+
+except requests.Timeout:
+
+    st.error(
+        "Gemini Request Timeout."
+    )
+
+except requests.RequestException:
+
+    st.error(
+        "Gemini Connection Error."
+    )
 
 # Database Error
 
