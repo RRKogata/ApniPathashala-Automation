@@ -1,6 +1,7 @@
 import streamlit as st
 import psycopg
 import requests
+import time
 
 # Page Configuration
 
