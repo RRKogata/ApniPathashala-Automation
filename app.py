@@ -1,7 +1,10 @@
+from pathlib import Path
 import time
+
 import psycopg
 import requests
 import streamlit as st
+
 from audio_generator import generate_audio
 
 
@@ -14,6 +17,8 @@ st.set_page_config(
     page_icon="🎓",
     layout="wide"
 )
+
+VIDEO = "pages/Video_Studio.py"
 
 
 # ==========================================
@@ -61,9 +66,9 @@ def create_table():
 
 def generate_script(topic):
 
-    api_key = st.secrets["GEMINI_API_KEY"].strip()
-
     model = st.secrets["GEMINI_MODEL"].strip()
+
+    api_key = st.secrets["GEMINI_API_KEY"].strip()
 
     url = (
         "https://generativelanguage.googleapis.com"
@@ -137,8 +142,6 @@ def generate_script(topic):
 
     notice = st.empty()
 
-    delays = (2, 4, 8)
-
     try:
 
         for attempt in range(4):
@@ -156,13 +159,13 @@ def generate_script(topic):
 
             if (
                 code in (500, 502, 503, 504)
-                and attempt < len(delays)
+                and attempt < 3
             ):
 
-                wait = delays[attempt]
+                wait = 2 ** (attempt + 1)
 
                 notice.warning(
-                    f"Gemini Server Busy (HTTP {code}). "
+                    f"Gemini Server Busy. "
                     f"Retrying in {wait} seconds... "
                     f"({attempt + 1}/3)"
                 )
@@ -206,14 +209,35 @@ def generate_script(topic):
 
 
 # ==========================================
+# CLEAR OLD AUDIO AND VIDEO
+# ==========================================
+
+def clear_media():
+
+    keys = (
+        "audio_data",
+        "audio_id",
+        "audio_script",
+        "movie",
+        "movie_source"
+    )
+
+    for key in keys:
+
+        st.session_state.pop(
+            key, None
+        )
+
+
+# ==========================================
 # CREATE SHORT
 # ==========================================
 
 def create_short():
 
-    st.subheader("Generate New Script")
+    st.subheader("📝 Generate New Script")
 
-    with st.form("new_script"):
+    with st.form("create"):
 
         topic = st.text_input(
             "Enter Topic",
@@ -235,33 +259,24 @@ def create_short():
                 "Please enter a topic."
             )
 
-        else:
+            return
 
-            with st.spinner(
-                "Generating your script..."
-            ):
+        with st.spinner(
+            "Generating your script..."
+        ):
 
-                script = generate_script(topic)
+            script = generate_script(topic)
 
-            if script:
+        if not script:
 
-                st.session_state["draft"] = (
-                    topic,
-                    script
-                )
+            st.warning(
+                "Complete script not received. "
+                "Please try again."
+            )
 
-            else:
+            return
 
-                st.warning(
-                    "Complete script not received. "
-                    "Please try again."
-                )
-
-    # Save Generated Script
-
-    if "draft" in st.session_state:
-
-        topic, script = st.session_state["draft"]
+        # Save Script in PostgreSQL
 
         try:
 
@@ -286,25 +301,33 @@ def create_short():
 
             return
 
-        del st.session_state["draft"]
+        # Clear Previous Media
 
-        st.session_state["latest"] = result[0][0]
+        clear_media()
 
-        st.session_state["just_saved"] = True
+        # Select Latest Script
+
+        st.session_state.latest = result[0][0]
+
+        st.session_state.lib_pick = result[0][0]
+
+        st.session_state.audio_pick = result[0][0]
+
+        st.session_state.saved = True
 
         st.rerun()
 
     # Success Message
 
     if st.session_state.pop(
-        "just_saved", False
+        "saved", False
     ):
 
         st.success(
             "✅ Script Generated and Saved Successfully!"
         )
 
-    # Display Latest Script
+    # Show Latest Script
 
     if "latest" in st.session_state:
 
@@ -313,27 +336,25 @@ def create_short():
             FROM ap_shorts
             WHERE id = %s
         """, (
-            st.session_state["latest"],
+            st.session_state.latest,
         ))
 
         if result:
 
+            topic, script = result[0]
+
             st.divider()
 
             st.subheader(
-                "📝 Generated Script"
+                "📄 Generated Script"
             )
 
-            st.write(
-                result[0][0]
-            )
+            st.write(topic)
 
-            st.text(
-                result[0][1]
-            )
+            st.text(script)
 
             word_count = len(
-                result[0][1].split()
+                script.split()
             )
 
             st.caption(
@@ -342,10 +363,16 @@ def create_short():
 
             st.download_button(
                 label="⬇️ Download Script",
-                data=result[0][1],
+                data=script,
                 file_name="generated_script.txt",
                 mime="text/plain",
-                key="latest_download"
+                key="latest_dl",
+                use_container_width=True
+            )
+
+            st.info(
+                "Next Step: Open Audio Studio "
+                "to generate voice."
             )
 
 
@@ -353,11 +380,11 @@ def create_short():
 # SCRIPT LIBRARY
 # ==========================================
 
-def script_library(rows):
+def script_library(titles):
 
     st.subheader("📚 Saved Scripts")
 
-    if not rows:
+    if not titles:
 
         st.info(
             "No scripts available."
@@ -365,15 +392,11 @@ def script_library(rows):
 
         return
 
-    titles = {
-        i: f"#{i} - {topic}"
-        for i, topic, status in rows
-    }
-
     selected = st.selectbox(
         "Select Script",
         list(titles),
-        format_func=titles.get
+        format_func=titles.get,
+        key="lib_pick"
     )
 
     result = db("""
@@ -390,11 +413,7 @@ def script_library(rows):
 
         return
 
-    saved_script = result[0][0]
-
-    status = result[0][1]
-
-    created_at = result[0][2]
+    script, status, date = result[0]
 
     col1, col2 = st.columns(2)
 
@@ -407,18 +426,18 @@ def script_library(rows):
     with col2:
 
         st.write(
-            f"Created: {created_at.strftime('%d-%m-%Y')}"
+            f"Created: {date:%d-%m-%Y}"
         )
 
-    edited_script = st.text_area(
+    edited = st.text_area(
         "Edit Script",
-        value=saved_script,
+        value=script,
         height=300,
-        key=f"script_{selected}"
+        key=f"edit_{selected}"
     )
 
     st.caption(
-        f"Total Words: {len(edited_script.split())}"
+        f"Total Words: {len(edited.split())}"
     )
 
     col3, col4 = st.columns(2)
@@ -427,7 +446,7 @@ def script_library(rows):
 
         if st.button(
             "💾 Save Changes",
-            disabled=not edited_script.strip(),
+            disabled=not edited.strip(),
             use_container_width=True
         ):
 
@@ -436,49 +455,66 @@ def script_library(rows):
                 SET script = %s
                 WHERE id = %s
             """, (
-                edited_script.strip(),
+                edited.strip(),
                 selected
             ))
 
-            st.success(
-                "Script Updated Successfully!"
-            )
+            # Remove Old Media if Script Changed
+
+            if (
+                st.session_state.get(
+                    "audio_id"
+                ) == selected
+                and edited.strip() != script
+            ):
+
+                clear_media()
+
+            st.session_state.updated = True
+
+            st.rerun()
 
     with col4:
 
         st.download_button(
             label="⬇️ Download Script",
-            data=edited_script,
+            data=edited,
             file_name=f"script_{selected}.txt",
             mime="text/plain",
-            key="library_download",
+            key="lib_dl",
             use_container_width=True
+        )
+
+    if st.session_state.pop(
+        "updated", False
+    ):
+
+        st.success(
+            "✅ Script Updated Successfully!"
         )
 
 
 # ==========================================
-# DASHBOARD
+# AUDIO STUDIO
 # ==========================================
-def audio_studio(rows):
+
+def audio_studio(titles):
 
     st.subheader("🎙️ Audio Studio")
 
-    if not rows:
+    if not titles:
 
-        st.info("Please generate a script first.")
+        st.info(
+            "Please generate a script first."
+        )
 
         return
-
-    titles = {
-        i: f"#{i} - {topic}"
-        for i, topic, status in rows
-    }
 
     selected = st.selectbox(
         "Select Script for Audio",
         list(titles),
         format_func=titles.get,
-        key="audio_script_select"
+        key="audio_pick"
     )
 
     result = db("""
@@ -489,19 +525,61 @@ def audio_studio(rows):
 
     if not result:
 
-        st.warning("Script not found.")
+        st.warning(
+            "Script not found."
+        )
 
         return
 
     script = result[0][0]
 
+    s = st.session_state
+
+    # Check Selected Script
+
+    if (
+        s.get("audio_id") != selected
+        or s.get("audio_script") != script
+    ):
+
+        clear_media()
+
+    # Script Preview
+
     st.write("Selected Script")
 
     st.text(script)
 
-    st.info(
-        "Voice: Hindi Male | Madhur Neural"
+    st.caption(
+        f"Total Words: {len(script.split())}"
     )
+
+    st.divider()
+
+    # Voice Settings
+
+    st.subheader("⚙️ Voice Settings")
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Language",
+        "Hindi"
+    )
+
+    col2.metric(
+        "Voice",
+        "Madhur"
+    )
+
+    col3.metric(
+        "Gender",
+        "Male"
+    )
+
+    st.divider()
+
+    # Generate Audio
 
     if st.button(
         "🎙️ Generate Audio",
@@ -517,14 +595,24 @@ def audio_studio(rows):
 
                 audio = generate_audio(script)
 
-                st.session_state["audio_data"] = audio
+            if not audio:
 
-                st.session_state["audio_id"] = selected
+                raise ValueError(
+                    "Empty audio received."
+                )
 
-                st.session_state["audio_script"] = script
+            clear_media()
+
+            # Save Audio in Session
+
+            s.audio_data = audio
+
+            s.audio_script = script
+
+            s.audio_id = selected
 
             st.success(
-                "Audio Generated Successfully!"
+                "✅ Audio Generated Successfully!"
             )
 
         except Exception as error:
@@ -534,36 +622,86 @@ def audio_studio(rows):
                 f"{type(error).__name__}"
             )
 
-    if (
-        "audio_data" in st.session_state
-        and st.session_state.get("audio_id") == selected
-        and st.session_state.get("audio_script") == script
-    ):
+    # Audio Preview
 
-        audio = st.session_state["audio_data"]
+    if s.get("audio_data"):
+
+        st.divider()
 
         st.subheader("🔊 Audio Preview")
 
         st.audio(
-            audio,
+            s.audio_data,
             format="audio/mpeg"
+        )
+
+        audio_size = len(
+            s.audio_data
+        ) / (1024 * 1024)
+
+        st.caption(
+            f"Audio Size: {audio_size:.2f} MB"
         )
 
         st.download_button(
             label="⬇️ Download MP3",
-            data=audio,
+            data=s.audio_data,
             file_name=f"audio_{selected}.mp3",
             mime="audio/mpeg",
             use_container_width=True
         )
+
+        st.divider()
+
+        st.success(
+            "Audio is ready for video generation."
+        )
+
+        # Video Studio Button After Audio
+
+        if (Path(__file__).parent / VIDEO).is_file():
+
+            st.page_link(
+                VIDEO,
+                label="Generate Video in Video Studio",
+                icon="🎬",
+                use_container_width=True
+            )
+
+
+# ==========================================
+# MAIN DASHBOARD
+# ==========================================
 
 def dashboard():
 
     st.title("🎓 Apni Pathashala")
 
     st.caption(
-        "YouTube Shorts Automation | Version 1.1"
+        "YouTube Shorts Automation | Version 1.2"
     )
+
+    # Video Studio Main Button
+
+    if (Path(__file__).parent / VIDEO).is_file():
+
+        st.page_link(
+            VIDEO,
+            label="Open Video Studio",
+            icon="🎬",
+            use_container_width=True
+        )
+
+    else:
+
+        st.error(
+            "Video Studio file not found. "
+            "Please check pages/Video_Studio.py"
+        )
+
+    st.divider()
+
+    # Database Initialization
 
     create_table()
 
@@ -572,6 +710,11 @@ def dashboard():
         FROM ap_shorts
         ORDER BY id DESC
     """)
+
+    titles = {
+        i: f"#{i} - {topic}"
+        for i, topic, status in rows
+    }
 
     total_scripts = len(rows)
 
@@ -591,6 +734,8 @@ def dashboard():
     uploaded = states.count(
         "UPLOADED"
     )
+
+    # Dashboard Statistics
 
     col1, col2, col3, col4 = st.columns(4)
 
@@ -616,6 +761,8 @@ def dashboard():
 
     st.divider()
 
+    # Main Dashboard Tabs
+
     tab1, tab2, tab3 = st.tabs([
         "➕ Create Short",
         "📚 Script Library",
@@ -628,11 +775,11 @@ def dashboard():
 
     with tab2:
 
-        script_library(rows)
+        script_library(titles)
 
     with tab3:
 
-        audio_studio(rows)
+        audio_studio(titles)
 
     st.divider()
 
@@ -649,46 +796,27 @@ try:
 
     dashboard()
 
+
+# Configuration Error
+
 except (KeyError, FileNotFoundError):
 
     st.error(
-        "Please check Streamlit Secrets."
+        "Configuration Error. "
+        "Please check DATABASE_URL, "
+        "GEMINI_API_KEY and GEMINI_MODEL "
+        "in Streamlit Secrets."
     )
 
-except psycopg.Error:
-
-    st.error(
-        "Database Connection Error."
-    )
-
-except requests.HTTPError as error:
-
-    code = error.response.status_code
-
-    st.error(
-        f"Gemini API Error {code}"
-    )
-
-except requests.Timeout:
-
-    st.error(
-        "Gemini Request Timeout."
-    )
-
-except requests.RequestException:
-
-    st.error(
-        "Gemini Connection Error."
-    )
 
 # Database Error
 
 except psycopg.Error:
 
     st.error(
-        "Database Error. "
-        "Please check Neon connection "
-        "and database permissions."
+        "Database Connection Error. "
+        "Please check Neon Database "
+        "connection and permissions."
     )
 
 
@@ -707,7 +835,7 @@ except requests.HTTPError as error:
 
         401: (
             "Authentication Failed. "
-            "Check your Gemini API key."
+            "Check Gemini API key."
         ),
 
         403: (
@@ -717,12 +845,12 @@ except requests.HTTPError as error:
 
         404: (
             "Model Not Found. "
-            "Check GEMINI_MODEL in Secrets."
+            "Check GEMINI_MODEL."
         ),
 
         429: (
             "API Rate Limit or Quota Exceeded. "
-            "Check your Gemini usage."
+            "Please check your usage."
         ),
 
         500: (
