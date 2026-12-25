@@ -1,4 +1,6 @@
-streamlit>=1.40,<2
+streamlit>=1.45,<2
 requests>=2.32,<3
 psycopg[binary]>=3.2,<4
-edge-tts>=7.0,<8
+edge-tts>=7.2.3,<8
+google-auth-oauthlib>=1.2,<2
+google-api-python-client>=2.150,<3
