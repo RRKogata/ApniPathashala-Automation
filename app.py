@@ -66,13 +66,16 @@ def generate_script(topic):
     }
 
     prompt = f"""
-    Write a YouTube Short for Apni Pathashala.
+    You are an experienced Indian teacher
+    and educational content creator.
+
+    Channel Name: Apni Pathashala
 
     Topic: {topic}
 
-    You are an experienced Indian teacher.
+    Generate a YouTube Shorts educational script.
 
-    Teach any educational subject to beginners.
+    Support all educational subjects.
 
     LANGUAGE RULES:
 
@@ -80,19 +83,19 @@ def generate_script(topic):
 
     2. Write Hindi words in Devanagari script.
 
-    3. Write technical terms in English.
+    3. Keep English technical terms in English.
 
     4. Never write Hindi words in Roman English.
 
-    5. Keep English technical terms in
-       their original spelling.
+    5. Use simple English words commonly
+       spoken by Indian teachers.
 
-    6. Use natural English capitalization.
+    6. Keep English educational terms
+       naturally capitalized.
 
     7. Avoid difficult Hindi vocabulary.
 
-    8. Maintain professional classroom
-       teaching language.
+    8. Maintain natural classroom teaching style.
 
     REFERENCE WRITING STYLE:
 
@@ -106,10 +109,10 @@ def generate_script(topic):
 
     क्या आप जानते हैं कि Python को सीखना इतना आसान क्यों है?
 
-    Follow the writing style only.
+    Follow the language style only.
 
-    Generate all sentences about the
-    requested topic.
+    Generate every sentence according
+    to the requested topic.
 
     CONTENT RULES:
 
@@ -118,8 +121,6 @@ def generate_script(topic):
     Target duration 30 to 60 seconds.
 
     Generate exactly five spoken sentences.
-
-    Write each sentence on a separate line.
 
     First line: Introduction
 
@@ -131,13 +132,16 @@ def generate_script(topic):
 
     Fifth line: Interesting Question
 
-    Provide accurate educational information.
+    Use accurate information.
+
+    Include relatable examples.
 
     Avoid unnecessary repetition.
 
     OUTPUT RULES:
 
     Exactly five non-empty lines.
+    One sentence per line.
 
     No headings.
     No numbering.
@@ -145,9 +149,10 @@ def generate_script(topic):
     No emojis.
     No hashtags.
     No markdown.
-    No pronunciation instructions.
+    No scene labels.
+    No additional explanations.
 
-    Return only the final spoken script.
+    Return only the spoken script.
     """
 
     data = {
@@ -163,8 +168,6 @@ def generate_script(topic):
     }
 
     notice = st.empty()
-
-    # Automatic Retry
 
     try:
 
@@ -205,7 +208,6 @@ def generate_script(topic):
             )
 
             if not candidates:
-
                 return ""
 
             if candidates[0].get(
@@ -231,7 +233,6 @@ def generate_script(topic):
             ]
 
             if len(lines) != 5:
-
                 return ""
 
             return "\n".join(lines)
@@ -242,7 +243,7 @@ def generate_script(topic):
 
 
 # ==========================================
-# CLEAR PREVIOUS MEDIA
+# CLEAR CURRENT SESSION MEDIA
 # ==========================================
 
 def clear_media():
@@ -253,6 +254,7 @@ def clear_media():
         "audio_script",
         "movie",
         "movie_source",
+        "saved_media",
         "registered_clip",
         "motion_report",
         "cue_preview"
@@ -317,8 +319,6 @@ def create_short():
 
             return
 
-        # Save Script
-
         try:
 
             result = db("""
@@ -356,8 +356,6 @@ def create_short():
 
         st.rerun()
 
-    # Success Message
-
     if st.session_state.pop(
         "saved", False
     ):
@@ -365,8 +363,6 @@ def create_short():
         st.success(
             "✅ Script Generated and Saved Successfully!"
         )
-
-    # Display Latest Script
 
     if "latest" in st.session_state:
 
@@ -467,7 +463,7 @@ def script_library(titles):
         f"Created: {date:%d-%m-%Y}"
     )
 
-    # Protect Uploaded Scripts
+    # Protect Uploaded Script
 
     if status == "UPLOADED":
 
@@ -512,15 +508,21 @@ def script_library(titles):
 
             updated = db("""
                 UPDATE ap_shorts
+
                 SET script = %s,
                     status = 'SCRIPT_READY'
+
                 WHERE id = %s
+
                 AND status <> 'UPLOADED'
+
                 AND NOT EXISTS
                 (
                     SELECT 1
                     FROM ap_youtube
+
                     WHERE short_id = %s
+
                     AND phase IN
                     (
                         'SENDING',
@@ -528,8 +530,11 @@ def script_library(titles):
                         'UPLOADED'
                     )
                 )
+
                 AND script <> %s
+
                 RETURNING id
+
             """, (
                 edited.strip(),
                 selected,
@@ -633,8 +638,6 @@ def audio_studio(titles):
     ):
 
         clear_media()
-
-    # Display Original Script
 
     st.write("Selected Script")
 
@@ -817,7 +820,7 @@ def dashboard():
     st.title("🎓 Apni Pathashala")
 
     st.caption(
-        "YouTube Shorts Automation | Phase 4"
+        "YouTube Shorts Automation | Phase 4.1"
     )
 
     # Navigation Buttons
@@ -1033,16 +1036,20 @@ def main():
         CREATE TABLE IF NOT EXISTS ap_shorts
         (
             id BIGSERIAL PRIMARY KEY,
+
             topic TEXT NOT NULL,
+
             script TEXT NOT NULL,
+
             status TEXT NOT NULL
                 DEFAULT 'SCRIPT_READY',
+
             created_at TIMESTAMPTZ
                 DEFAULT NOW()
         )
     """)
 
-    # Initialize YouTube Database
+    # YouTube Database
 
     yt.init(db)
 
@@ -1077,13 +1084,36 @@ def main():
         youtube_page
     )
 
-    # Start Navigation
+    # Register Media Library
 
-    navigation = st.navigation(
-        pages
+    media_path = (
+        Path(__file__).parent
+        / "media_library.py"
     )
 
-    navigation.run()
+    if media_path.is_file():
+
+        import media_library
+
+        media_library.mount(
+            db,
+            pages,
+            youtube_page
+        )
+
+    else:
+
+        st.sidebar.warning(
+            "media_library.py missing. "
+            "Media Library and 15-day "
+            "cleanup are currently disabled."
+        )
+
+        navigation = st.navigation(
+            pages
+        )
+
+        navigation.run()
 
 
 # ==========================================
@@ -1110,7 +1140,7 @@ except (KeyError, FileNotFoundError):
 except psycopg.Error:
 
     st.error(
-        "Database Connection Error. "
+        "Database Error. "
         "Please check Neon Database "
         "connection and permissions."
     )
