@@ -1,0 +1,43 @@
+name: Private Media Cleanup
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clean:
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 5
+
+    steps:
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+        with:
+          persist-credentials: false
+
+      - name: Install PostgreSQL Dependencies
+
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cleanup"
+
+          "$RUNNER_TEMP/cleanup/bin/python" -m pip install --quiet 'psycopg[binary]>=3.2,<4'
+
+      - name: Remove Expired Verified Media
+
+        env:
+
+          DATABASE_URL: ${{ postgresql://neondb_owner:npg_4Vgc7ZLvlsdY@ep-royal-thunder-booze1pj-pooler.c-11.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require }}
+
+          YT_CHANNEL_ID: ${{ UCyT6tj6yYVpS6V45kuF4Uqw }}
+
+        run: |
+          "$RUNNER_TEMP/cleanup/bin/python" media_library.py
