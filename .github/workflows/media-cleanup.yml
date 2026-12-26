@@ -35,9 +35,9 @@ jobs:
 
         env:
 
-          DATABASE_URL: ${{ postgresql://neondb_owner:npg_4Vgc7ZLvlsdY@ep-royal-thunder-booze1pj-pooler.c-11.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
-          YT_CHANNEL_ID: ${{ UCyT6tj6yYVpS6V45kuF4Uqw }}
+          YT_CHANNEL_ID: ${{ secrets.YT_CHANNEL_ID }}
 
         run: |
           "$RUNNER_TEMP/cleanup/bin/python" media_library.py
